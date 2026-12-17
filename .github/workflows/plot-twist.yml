@@ -134,3 +134,5 @@ jobs:
           gh release create latest PlotTwist.dmg --target "$GITHUB_SHA" --title "Plot Twist" \
             --notes "Download PlotTwist.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
         fi
+
+# rerun: first run never got a runner
