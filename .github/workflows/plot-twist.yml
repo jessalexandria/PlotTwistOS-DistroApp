@@ -105,33 +105,33 @@ jobs:
       run: |
         brew install qemu
         ./guest/build-guest.sh
-        RES="UTM.xcarchive/Products/Applications/PlotTwistOS.app/Contents/Resources"
+        RES="UTM.xcarchive/Products/Applications/Plot Twist OS.app/Contents/Resources"
         cp guest/build/PlotTwist.qcow2 guest/build/plot-twist-seed.iso "$RES/"
         rm -rf guest/build sysroot-macos-arm64
-        du -sh UTM.xcarchive/Products/Applications/PlotTwistOS.app
+        du -sh UTM.xcarchive/Products/Applications/Plot Twist OS.app
     - name: Package unsigned DMG
       run: |
         ./scripts/package_mac.sh unsigned UTM.xcarchive .
-        ls -lh PlotTwistOS.dmg
+        ls -lh Plot Twist OS.dmg
         # GitHub refuses a release asset of 2 GiB or more; say so here
         # rather than at the upload
-        test "$(stat -f%z PlotTwistOS.dmg)" -lt 2147483648
+        test "$(stat -f%z Plot Twist OS.dmg)" -lt 2147483648
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: PlotTwist-dmg
-        path: PlotTwistOS.dmg
+        path: Plot Twist OS.dmg
     - name: Publish latest release
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         if gh release view latest >/dev/null 2>&1; then
-          gh release upload latest PlotTwistOS.dmg --clobber
+          gh release upload latest Plot Twist OS.dmg --clobber
           gh release edit latest --target "$GITHUB_SHA" --title "Plot Twist" \
-            --notes "Download PlotTwistOS.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
+            --notes "Download Plot Twist OS.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
         else
-          gh release create latest PlotTwistOS.dmg --target "$GITHUB_SHA" --title "Plot Twist" \
-            --notes "Download PlotTwistOS.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
+          gh release create latest Plot Twist OS.dmg --target "$GITHUB_SHA" --title "Plot Twist" \
+            --notes "Download Plot Twist OS.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
         fi
 
 # rerun: first run never got a runner

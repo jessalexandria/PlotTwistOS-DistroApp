@@ -1,6 +1,6 @@
 # Plot Twist on UTM
 
-One VM, no manager, one package. Download `PlotTwistOS.dmg` from the
+One VM, no manager, one package. Download `Plot Twist OS.dmg` from the
 "latest" release, drag the app to Applications, right-click it and
 choose Open the first time because it is unsigned. That is the whole
 install: no commands, no Homebrew, no VM settings, no stock UTM step.
@@ -15,7 +15,7 @@ Locally (the current route, since GitHub's mac runners never got
 assigned to this repo's runs and cancelled them in queue three times
 on 2026-12-17): clone the repo on an Apple silicon Mac and run
 `./build-local.sh`. One command does the CI steps below on the Mac
-itself and leaves `PlotTwistOS.dmg` in the repo folder.
+itself and leaves `Plot Twist OS.dmg` in the repo folder.
 
 `.github/workflows/plot-twist.yml`, on every push to main:
 
@@ -78,11 +78,12 @@ QEMULauncher) with Apple's hypervisor entitlements
 from Apple and approved by them), then notarization.
 
 The app is its own application, not UTM with a skin (renamed
-2026-12-17): the macOS target's `PRODUCT_NAME` is PlotTwistOS, its
+2026-12-17): the macOS target's `PRODUCT_NAME` is "Plot Twist OS", its
 bundle id is `us.totl.PlotTwistOS` (`PRODUCT_BUNDLE_PREFIX = us.totl`
 in `Build.xcconfig`, default in both build scripts), the display
-name is PlotTwistOS, and `package_mac.sh` packages PlotTwistOS.app
-into PlotTwistOS.dmg. It installs beside a real UTM and uses its own
+name is Plot Twist OS, and `package_mac.sh` packages Plot Twist OS.app
+into Plot Twist OS.dmg. `PRODUCT_MODULE_NAME` stays UTM so the
+generated `UTM-Swift.h` keeps its name. It installs beside a real UTM and uses its own
 container and app group, so the two never touch each other's data.
 Internal plumbing still says UTM in places users never see (the app
 group suffix, the .utm file type, the scripting definition).

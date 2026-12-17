@@ -8,6 +8,6 @@
   },
   "contents": [
     { "x": 480, "y": 170, "type": "link", "path": "/Applications" },
-    { "x": 180, "y": 170, "type": "file", "path": "/tmp/signed/PlotTwistOS.app" }
+    { "x": 180, "y": 170, "type": "file", "path": "/tmp/signed/Plot Twist OS.app" }
   ]
 }

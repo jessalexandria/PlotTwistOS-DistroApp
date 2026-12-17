@@ -127,7 +127,7 @@ write_files:
       git pull --ff-only
       npm install
 runcmd:
-  # node lts, ubuntu 24.04's own node is too old for current electron
+  # node lts, ubuntu 26.04's own node is too old for current electron
   - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
   - apt-get install -y nodejs
   - git clone https://github.com/jessalexandria/PlotTwistOS.git /opt/PlotTwistOS

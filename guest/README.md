@@ -1,6 +1,6 @@
 # Plot Twist guest
 
-The simplest reproducible guest: Canonical's official Ubuntu 24.04
+The simplest reproducible guest: Canonical's official Ubuntu 26.04
 arm64 cloud image, verified against its SHA256SUMS, plus one
 cloud-init `user-data`. No bespoke distro, no ISO installer, no
 gigabytes in git.
@@ -28,7 +28,7 @@ is no Ubuntu desktop, no display manager, no snap.
   a cross-build. It runs `--no-sandbox` because Ubuntu restricts
   unprivileged user namespaces and Electron's sandbox will not
   start, and `--ozone-platform=wayland` so it is not an Xwayland
-  window. Node is NodeSource LTS because Ubuntu 24.04's node is too
+  window. Node is NodeSource LTS because Ubuntu 26.04's node is too
   old.
 - **Updates inside the guest**: `plot-twist-update` pulls
   PlotTwistOS and reinstalls. The app never overwrites an installed

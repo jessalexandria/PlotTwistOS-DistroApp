@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Plot Twist guest disk: official Ubuntu 24.04 arm64 cloud
+# Build the Plot Twist guest disk: official Ubuntu 26.04 arm64 cloud
 # image + a cloud-init seed. Nothing is built from scratch and the
 # gigabytes never go in git. CI runs this (.github/workflows/
 # plot-twist.yml) and puts the output in the app bundle; nobody
@@ -12,8 +12,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
 ARCH="${GUEST_ARCH:-arm64}"
-IMG=ubuntu-24.04-server-cloudimg-$ARCH.img
-BASE=https://cloud-images.ubuntu.com/releases/24.04/release
+IMG=ubuntu-26.04-server-cloudimg-$ARCH.img
+BASE=https://cloud-images.ubuntu.com/releases/26.04/release
 
 command -v qemu-img >/dev/null || { echo "qemu-img missing: brew install qemu"; exit 1; }
 

@@ -79,7 +79,7 @@ if [ "$MODE" == "unsigned" ]; then
 	# the app group is built from build settings that Xcode expands only when it signs; codesign takes the file as is,
 	# so the app would be entitled to a group with that literal name and could not create GPU shared memory
 	# take the group the app was built with instead, which is marked invalid when it has no team prefix
-	APP_GROUP=$(/usr/libexec/PlistBuddy -c "Print :AppGroupIdentifier" "$INPUT/Products/Applications/PlotTwistOS.app/Contents/Info.plist")
+	APP_GROUP=$(/usr/libexec/PlistBuddy -c "Print :AppGroupIdentifier" "$INPUT/Products/Applications/Plot Twist OS.app/Contents/Info.plist")
 	APP_GROUP="${APP_GROUP#invalid.}"
 	/usr/libexec/PlistBuddy -c "Set :com.apple.security.application-groups:0 ${APP_GROUP}" "$UTM_ENTITLEMENTS"
 	/usr/libexec/PlistBuddy -c "Set :com.apple.security.application-groups:0 ${APP_GROUP}" "$HELPER_ENTITLEMENTS"
@@ -106,13 +106,13 @@ sed -i '' "s/\$(PRODUCT_BUNDLE_PREFIX:default=us.totl)/${PRODUCT_BUNDLE_PREFIX}/
 # ad-hoc sign with the right entitlements
 rm -rf "$INPUT_COPY"
 cp -a "$INPUT" "$INPUT_COPY"
-find "$INPUT_COPY/Products/Applications/PlotTwistOS.app" -type d -path '*/Frameworks/*.framework' -exec codesign --force --sign - --timestamp=none \{\} \;
+find "$INPUT_COPY/Products/Applications/Plot Twist OS.app" -type d -path '*/Frameworks/*.framework' -exec codesign --force --sign - --timestamp=none \{\} \;
 # nested bundles must be signed before the XPC service that contains them
-codesign --force --sign - --entitlements "$LAUNCHER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/PlotTwistOS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMULauncher.app/Contents/MacOS/QEMULauncher"
-codesign --force --sign - --entitlements "$RENDERER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/PlotTwistOS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMURenderServer.app/Contents/MacOS/QEMURenderServer"
-codesign --force --sign - --entitlements "$HELPER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/PlotTwistOS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMUHelper"
-codesign --force --sign - --entitlements "$CLI_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/PlotTwistOS.app/Contents/MacOS/utmctl"
-codesign --force --sign - --entitlements "$UTM_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/PlotTwistOS.app/Contents/MacOS/PlotTwistOS"
+codesign --force --sign - --entitlements "$LAUNCHER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/Plot Twist OS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMULauncher.app/Contents/MacOS/QEMULauncher"
+codesign --force --sign - --entitlements "$RENDERER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/Plot Twist OS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMURenderServer.app/Contents/MacOS/QEMURenderServer"
+codesign --force --sign - --entitlements "$HELPER_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/Plot Twist OS.app/Contents/XPCServices/QEMUHelper.xpc/Contents/MacOS/QEMUHelper"
+codesign --force --sign - --entitlements "$CLI_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/Plot Twist OS.app/Contents/MacOS/utmctl"
+codesign --force --sign - --entitlements "$UTM_ENTITLEMENTS" --timestamp=none --options runtime "$INPUT_COPY/Products/Applications/Plot Twist OS.app/Contents/MacOS/Plot Twist OS"
 
 # re-sign with certificate and profile if requested
 if [ "$MODE" == "unsigned" ]; then
@@ -130,18 +130,18 @@ rm "$CLI_ENTITLEMENTS"
 rm -rf "$INPUT_COPY"
 
 if [ "$MODE" == "app-store" ]; then
-	cp "$SIGNED/PlotTwistOS.pkg" "$OUTPUT/PlotTwistOS.pkg"
+	cp "$SIGNED/Plot Twist OS.pkg" "$OUTPUT/Plot Twist OS.pkg"
 else
-	rm -f "$OUTPUT/PlotTwistOS.dmg"
+	rm -f "$OUTPUT/Plot Twist OS.dmg"
 	if command -v appdmg >/dev/null 2>&1; then
 		RESOURCES="/tmp/resources.$$"
 		cp -r "$BASEDIR/resources" "$RESOURCES"
-		sed -i '' "s/\/tmp\/signed\/PlotTwistOS.app/\/tmp\/signed.$$\/PlotTwistOS.app/g" "$RESOURCES/appdmg.json"
-		appdmg "$RESOURCES/appdmg.json" "$OUTPUT/PlotTwistOS.dmg"
+		sed -i '' "s/\/tmp\/signed\/Plot Twist OS.app/\/tmp\/signed.$$\/Plot Twist OS.app/g" "$RESOURCES/appdmg.json"
+		appdmg "$RESOURCES/appdmg.json" "$OUTPUT/Plot Twist OS.dmg"
 		rm -rf "$RESOURCES"
 	else
 		echo "appdmg not found, falling back to non-customized DMG creation"
-		hdiutil create -fs HFS+ -srcfolder "$SIGNED/PlotTwistOS.app" -volname "Plot Twist OS" "$OUTPUT/PlotTwistOS.dmg"
+		hdiutil create -fs HFS+ -srcfolder "$SIGNED/Plot Twist OS.app" -volname "Plot Twist OS" "$OUTPUT/Plot Twist OS.dmg"
 	fi
 fi
 rm -rf "$SIGNED"
