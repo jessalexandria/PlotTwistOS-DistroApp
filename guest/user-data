@@ -63,22 +63,36 @@ write_files:
     permissions: '0755'
     content: |
       #!/bin/bash
-      # first boot only: hold the login prompt back and narrate
-      # the install on tty1 until cloud-init says it is done.
-      # a bare ubuntu login prompt here reads as broken when the
-      # install is really still running behind it. once the
-      # install has finished this exits instantly, every boot
+      # first boot only: this is the only thing the console ever
+      # shows. it holds every login prompt back until cloud-init
+      # says the install is done, clears the boot text away and
+      # narrates progress with an estimated time to finish. once
+      # the install has finished it exits instantly, every boot,
+      # and the autologin takes tty1 straight into the desktop.
+      # there is no login screen at any point
       DONE=/var/lib/cloud/instance/boot-finished
       [ -e "$DONE" ] && exit 0
+      TOTAL=900
       START=$SECONDS
+      clear > /dev/tty1 2>/dev/null || true
       while [ ! -e "$DONE" ]; do
         ELAPSED=$((SECONDS - START))
-        [ $ELAPSED -gt 1500 ] && break
-        printf '\rplot twist is installing itself: %d:%02d elapsed, usually 8 to 20 minutes on the first launch, and it restarts once on its own when done.   ' $((ELAPSED / 60)) $((ELAPSED % 60)) > /dev/tty1 2>/dev/null || true
-        sleep 10
+        [ $ELAPSED -gt 1800 ] && break
+        LEFT=$((TOTAL - ELAPSED))
+        if [ $LEFT -gt 0 ]; then
+          MSG=$(printf 'about %d:%02d left' $((LEFT / 60)) $((LEFT % 60)))
+        else
+          MSG='a little longer than estimated, still installing'
+        fi
+        printf '\r\033[Kplot twist is setting up: %d:%02d in, %s. it restarts once on its own when done.' $((ELAPSED / 60)) $((ELAPSED % 60)) "$MSG" > /dev/tty1 2>/dev/null || true
+        sleep 5
       done
-      printf '\n' > /dev/tty1 2>/dev/null || true
+      clear > /dev/tty1 2>/dev/null || true
       exit 0
+  - path: /etc/systemd/logind.conf.d/plot-twist.conf
+    content: |
+      [Login]
+      NAutoVTs=0
   - path: /home/plot/.bash_profile
     owner: plot:plot
     content: |
@@ -137,6 +151,7 @@ runcmd:
   # no ubuntu first-run anything, no snap, quiet boot
   - systemctl disable snapd.socket snapd.service || true
   - sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub
+  - sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/' /etc/default/grub
   - update-grub || true
 power_state:
   mode: reboot
