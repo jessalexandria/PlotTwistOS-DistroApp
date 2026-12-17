@@ -38,6 +38,11 @@ if [ "$(xcode-select -p)" != "/Applications/Xcode.app/Contents/Developer" ]; the
 fi
 sudo xcodebuild -license accept 2>/dev/null || true
 sudo xcodebuild -runFirstLaunch >/dev/null 2>&1 || true
+# Newer Xcode ships the Metal shader compiler as a separate component.
+# Without it the build dies at CompileMetalFile CSShaders.metal on a
+# fresh machine, so fetch it here. No-op where it is already present
+# or the Xcode is too old to have components.
+xcodebuild -downloadComponent MetalToolchain >/dev/null 2>&1 || true
 
 # --- small tools ------------------------------------------------------------
 say "tools"
