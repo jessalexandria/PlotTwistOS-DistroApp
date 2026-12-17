@@ -6101,6 +6101,7 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=us.totl).PlotTwistOS";
+				PRODUCT_MODULE_NAME = UTM;
 				PRODUCT_NAME = PlotTwistOS;
 				PROVISIONING_PROFILE_SPECIFIER = "$(PROVISIONING_PROFILE_SPECIFIER_MAC:default=)";
 				SUPPORTED_PLATFORMS = macosx;
@@ -6136,6 +6137,7 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=us.totl).PlotTwistOS";
+				PRODUCT_MODULE_NAME = UTM;
 				PRODUCT_NAME = PlotTwistOS;
 				PROVISIONING_PROFILE_SPECIFIER = "$(PROVISIONING_PROFILE_SPECIFIER_MAC:default=)";
 				SUPPORTED_PLATFORMS = macosx;
