@@ -137,34 +137,73 @@ extension UTMData {
     }
 
     /// Plot Twist is the app, not a VM the user picks from a library.
-    /// The shipped `PlotTwist.utm` lives in the app bundle, but a signed
-    /// bundle is read-only and a VM disk is not, so the first launch copies
-    /// it into UTM's own storage and every launch after that boots the copy.
-    /// A `PlotTwist.utm` already in storage wins, which is also how a build
-    /// without the image bundled yet can be tested.
+    /// The package carries the raw Ubuntu cloud disk and its cloud-init
+    /// seed in the app bundle; the first launch builds the whole VM
+    /// configuration itself, with UTM's own classes and the same defaults
+    /// the wizard's virtualised Linux path uses, and boots it. That first
+    /// boot installs Plot Twist over the network and reboots into it.
+    /// Every launch after that boots the installed copy, so the user's
+    /// disk persists and app updates do not overwrite it. Nobody ever
+    /// picks a setting.
     func startBundledPlotTwist() async throws {
-        let fileManager = FileManager.default
-        let installed = Self.defaultStorageUrl.appendingPathComponent("PlotTwist.utm", isDirectory: true)
-        if !fileManager.fileExists(atPath: installed.path) {
-            guard let bundled = Bundle.main.resourceURL?.appendingPathComponent("PlotTwist.utm", isDirectory: true),
-                  fileManager.fileExists(atPath: bundled.path) else {
-                throw "PlotTwist.utm is not in this build yet."
-            }
-            try fileManager.createDirectory(at: Self.defaultStorageUrl, withIntermediateDirectories: true)
-            // copy beside the real name and move into place, so a quit or a
-            // full disk halfway through a multi-gigabyte copy never leaves a
-            // broken VM that later launches mistake for the installed one
-            let partial = Self.defaultStorageUrl.appendingPathComponent("PlotTwist.utm.partial", isDirectory: true)
-            try await Task.detached(priority: .userInitiated) {
-                let fileManager = FileManager.default
-                try? fileManager.removeItem(at: partial)
-                try fileManager.copyItem(at: bundled, to: partial)
-                try fileManager.moveItem(at: partial, to: installed)
-            }.value
-        }
         await listRefresh()
-        guard let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil else {
-            throw "PlotTwist.utm could not be loaded."
+        let installed = Self.defaultStorageUrl.appendingPathComponent("Plot Twist.utm", isDirectory: true)
+        if let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil {
+            run(vm: vm)
+            return
+        }
+        let fileManager = FileManager.default
+        guard let resources = Bundle.main.resourceURL else {
+            throw "Plot Twist guest is not in this build yet."
+        }
+        let disk = resources.appendingPathComponent("PlotTwist.qcow2")
+        let seed = resources.appendingPathComponent("plot-twist-seed.iso")
+        guard fileManager.fileExists(atPath: disk.path), fileManager.fileExists(atPath: seed.path) else {
+            throw "Plot Twist guest is not in this build yet."
+        }
+        try fileManager.createDirectory(at: Self.defaultStorageUrl, withIntermediateDirectories: true)
+
+        let architecture = QEMUArchitecture.aarch64
+        let target = architecture.targetType.default
+        let config = UTMQemuConfiguration()
+        config.information.name = "Plot Twist"
+        config.system.architecture = architecture
+        config.system.target = target
+        config.reset(forArchitecture: architecture, target: target)
+        // half the Mac, between 4 and 8 GB
+        let halfMib = Int(ProcessInfo.processInfo.physicalMemory / 2 / 1048576)
+        config.system.memorySize = min(8192, max(4096, halfMib))
+        config.system.cpuCount = 0 // UTM's default for the host
+        config.qemu.hasHypervisor = true
+        if config.sharing.directoryShareMode != .none {
+            config.sharing.directoryShareMode = .virtfs
+        }
+        // Plot Twist is 3D, so the GL card, exactly as the wizard picks it
+        if config.displays.first != nil,
+           architecture.displayDeviceType.allRawValues.contains(where: { $0 == "virtio-gpu-gl-pci" }) {
+            config.displays[0].hardware = AnyQEMUConstant(rawValue: "virtio-gpu-gl-pci")!
+        }
+        var mainDrive = UTMQemuConfigurationDrive(forArchitecture: architecture, target: target)
+        mainDrive.imageURL = disk
+        mainDrive.imageType = .disk
+        mainDrive.interface = UTMQemuConfigurationDrive.defaultInterface(forArchitecture: architecture, target: target, imageType: .disk)
+        config.drives.append(mainDrive)
+        // the cloud-init seed rides inside the VM as a read-only CD. It is
+        // never removed: same instance-id, so cloud-init installs once and
+        // later boots ignore it
+        var seedDrive = UTMQemuConfigurationDrive(forArchitecture: architecture, target: target)
+        seedDrive.imageURL = seed
+        seedDrive.imageType = .cd
+        seedDrive.interface = UTMQemuConfigurationDrive.defaultInterface(forArchitecture: architecture, target: target, imageType: .cd)
+        seedDrive.isReadOnly = true
+        seedDrive.isRawImage = true
+        config.drives.append(seedDrive)
+
+        // saving copies the disk and seed into the VM's own storage; a
+        // signed app bundle is read-only and a VM disk is not
+        let vm = try await create(config: config)
+        guard vm.wrapped != nil else {
+            throw "Plot Twist could not be created."
         }
         run(vm: vm)
     }

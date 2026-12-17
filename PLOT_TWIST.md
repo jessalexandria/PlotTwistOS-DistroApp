@@ -1,69 +1,89 @@
 # Plot Twist on UTM
 
-One VM, no manager. The macOS app boots `PlotTwist.utm` and shows nothing
-else: no library, no new/open VM menus, no menu bar extra, no server window.
+One VM, no manager, one package. Download `PlotTwist.dmg` from the
+"latest" release, drag the app to Applications, right-click it and
+choose Open the first time because it is unsigned. That is the whole
+install: no commands, no Homebrew, no VM settings, no stock UTM step.
+
+First launch creates the VM itself and boots it. That first boot
+installs Plot Twist inside the guest over the network, a few minutes,
+and reboots into it. Later launches go straight in.
+
+## How the package is made
+
+`.github/workflows/plot-twist.yml`, on every push to main:
+
+1. Builds the QEMU/SPICE sysroot for macOS arm64, cached after the
+   first run. Upstream's full matrix in `build.yml` is manual-only in
+   this fork.
+2. Builds the app with `./scripts/build_utm.sh`.
+3. Runs `guest/build-guest.sh` for the official Ubuntu arm64 cloud
+   disk (about 0.6 GB, resized to 32 GB) and its cloud-init seed, and
+   puts both in the app bundle's Resources.
+4. Packages an unsigned DMG with `./scripts/package_mac.sh unsigned`
+   and publishes it as the "latest" release, failing loudly if it
+   ever reaches GitHub's 2 GiB per release asset limit.
+
+The guest is deliberately not first-booted in CI. GitHub's macOS
+runners have no nested virtualization, so HVF cannot run there, and a
+baked disk would be gigabytes bigger and risk that 2 GiB limit. The
+raw disk fits and the real Mac does the installing once.
+
+Nothing gigabytes-sized is in git.
 
 ## How it starts
 
 - `Platform/macOS/UTMApp.swift` shows a black launch window instead of
-  UTM's `ContentView`, then orders it out once the VM window is up.
+  UTM's `ContentView`, then orders it out once the VM window is up. No
+  library, no new/open VM menus, no menu bar extra, no server window.
 - `startBundledPlotTwist()` in `Platform/macOS/UTMDataExtension.swift`
-  copies `Contents/Resources/PlotTwist.utm` into the app's own storage on
-  first launch (a signed bundle is read-only, a VM disk is not), through a
-  `.partial` name so an interrupted copy is never mistaken for the VM.
-  Later launches boot the installed copy, so the user's disk persists and
-  app updates do not overwrite it.
-- A `PlotTwist.utm` already in storage wins. That is the test path before
-  any image is bundled: put one in the app sandbox Documents folder.
+  boots the installed `Plot Twist.utm` if there is one. If not, it
+  builds the whole configuration itself with UTM's own classes and
+  the wizard's virtualised Linux defaults: aarch64 virt, hypervisor
+  on, UEFI, `virtio-gpu-gl-pci`, virtio disk, the seed as a read-only
+  CD, half the Mac's RAM between 4 and 8 GB, UTM's default core
+  count. Saving copies the disk and seed out of the read-only app
+  bundle into the app's own storage, so the user's disk persists and
+  app updates never overwrite it.
+- The seed CD is never removed. Same cloud-init instance-id, so it
+  installs once and later boots ignore it.
 - The VM display window shows no toolbar and no "Virtual Machine" menu
-  (`VMDisplayWindowController.swift`). The toolbar items and menu items
-  stay wired up underneath because `setControl()` updates them; they are
-  just never shown.
+  (`VMDisplayWindowController.swift`).
 
-## The image (not in this repo, not invented here)
+## Signing
 
-Build it with `guest/build-guest.sh` (official Ubuntu arm64 cloud
-image plus cloud-init, see `guest/README.md`), boot it once in stock
-UTM on the Mac, and keep the result:
+The DMG is unsigned, so Gatekeeper makes the first open a
+right-click, Open. It also lacks USB and bridged networking. Shipping
+properly needs a paid Apple Developer account, a Developer ID
+certificate, three provisioning profiles (app, QEMUHelper,
+QEMULauncher) with Apple's hypervisor entitlements
+(`com.apple.vm.device-access`, `com.apple.vm.networking`, requested
+from Apple and approved by them), then notarization. Bundle IDs also
+have to stop being `com.utmapp.*` first, via `PRODUCT_BUNDLE_PREFIX`
+in `CodeSigning.xcconfig`.
 
-- Virtualize, Linux, ARM64, QEMU backend (not Apple Virtualization:
-  its Linux graphics are 2D and Plot Twist is 3D), `virtio-gpu-gl-pci`.
-- Minimal ARM Ubuntu, no Ubuntu desktop, autologin straight into
-  labwc running Plot Twist (not cage: native apps have to open too).
-- Name the VM "Plot Twist" (that is the display window title) and the
-  bundle `PlotTwist.utm`. Remove the installer ISO drive before shipping.
-- It is gigabytes, so it does not go in git. It gets copied into
-  `Contents/Resources/` at package time, after the archive is built and
-  before signing, or added in Xcode as a folder reference.
-
-## Building
-
-UTM cannot build from a bare clone. It needs the prebuilt QEMU/SPICE
-`Sysroot-macos-arm64` artifact from UTM's GitHub Actions at the repo root,
-the latest Xcode, then `./scripts/build_utm.sh` and
-`./scripts/package_mac.sh` (see `Documentation/MacDevelopment.md`).
-
-Unsigned is enough to test on one Mac. It lacks USB and bridged networking.
-Shipping to anyone else needs a paid Apple Developer account, a Developer
-ID certificate, three provisioning profiles (app, QEMUHelper, QEMULauncher)
-with Apple's hypervisor entitlements (`com.apple.vm.device-access`,
-`com.apple.vm.networking`, requested from Apple and approved by them),
-then notarization. Bundle IDs also have to stop being `com.utmapp.*` first,
-via `PRODUCT_BUNDLE_PREFIX` in `CodeSigning.xcconfig`.
-
-`PRODUCT_NAME` is still UTM on purpose: `scripts/package_mac.sh` hard-codes
-`UTM.app` and the `UTM` executable. Only the display name is Plot Twist so
-far. Rename the product and the packaging script together, later.
+`PRODUCT_NAME` is still UTM on purpose: `scripts/package_mac.sh`
+hard-codes `UTM.app` and the `UTM` executable, so the app in the DMG
+is still called UTM.app even though its display name is Plot Twist.
+Rename the product and the packaging script together, later.
 
 ## Known gaps
 
-- Nothing here has been compiled. There is no Mac or Xcode on the machine
-  this was written on.
+- Nothing here has compiled or booted yet. It was written on a Linux
+  box with no Mac or Xcode. The first CI run is the first compile and
+  may well fail on something small, and the first boot on a real Mac
+  is the first real test. The sysroot build is also the long pole in
+  CI and the likeliest place for a runner to run out of disk or time;
+  it is cached, so it only has to succeed once.
+- Actions may need enabling once in the fork's Actions tab, because
+  GitHub does not always run workflows in a fresh fork unasked.
+- First launch copies the disk and then installs over the network
+  with only a spinner and the guest console to show for it. It needs
+  real progress.
 - Closing the VM window leaves the app running with its launch window
-  ordered out. Quit behaviour needs a decision: suspend and quit is the
-  obvious one, and `AppDelegate` already saves state on quit.
-- First launch copies gigabytes with only a spinner. It needs progress,
-  and the disk space question answered before it starts.
+  ordered out. Quit behaviour needs a decision: suspend and quit is
+  the obvious one, and `AppDelegate` already saves state on quit.
 - Settings is still UTM's settings. App icon is still UTM's.
-- No update path for the guest image yet. The installed copy is never
-  overwritten, so guest updates have to happen inside the guest.
+- Guest updates happen inside the guest (`plot-twist-update`). The
+  installed disk is never overwritten.
+- ARM Linux gets Linux apps. It does not get Mac Steam or x86 games.

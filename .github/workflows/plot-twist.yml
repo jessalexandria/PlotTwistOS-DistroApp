@@ -1,0 +1,136 @@
+name: Plot Twist
+
+# The whole package, in one place. A push to main builds the QEMU
+# sysroot (cached after the first time), builds the app, fetches the
+# official Ubuntu arm64 cloud disk and its cloud-init seed, puts both
+# inside the app bundle, packages an unsigned DMG and publishes it as
+# the "latest" release. Nobody installs qemu, picks a VM setting or
+# runs a script: download the DMG, open the app, and the app creates
+# and boots its own VM on first launch.
+#
+# The guest is deliberately NOT first-booted here. GitHub's macOS
+# runners have no nested virtualization, so HVF cannot run, and a
+# baked disk would also push the DMG towards GitHub's 2 GiB per
+# release asset limit. The raw cloud disk is about 0.6 GB, so the
+# whole package fits, and the first boot on the real Mac does the
+# installing instead.
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: plot-twist-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  BUILD_XCODE_PATH: ${{ vars.HOST_XCODE_PATH || '/Applications/Xcode.app' }}
+  RUNNER_IMAGE: ${{ vars.RUNNER_IMAGE || 'macos-26' }}
+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: 60
+
+jobs:
+  sysroot:
+    name: QEMU sysroot (macOS arm64)
+    runs-on: ${{ vars.RUNNER_IMAGE || 'macos-26' }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+      with:
+        submodules: recursive
+    - name: Setup Xcode
+      shell: bash
+      run: |
+        [[ "$(xcode-select -p)" == "${{ env.BUILD_XCODE_PATH }}"* ]] || sudo xcode-select -s "${{ env.BUILD_XCODE_PATH }}"
+    - name: Restore sysroot cache
+      id: cache-sysroot
+      uses: actions/cache/restore@v4
+      with:
+        path: ./sysroot-macos-arm64
+        key: macos-arm64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+    - name: Setup Path
+      if: steps.cache-sysroot.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> $GITHUB_PATH
+    - name: Install requirements
+      if: steps.cache-sysroot.outputs.cache-hit != 'true'
+      run: |
+        brew uninstall cmake
+        brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
+        brew install llvm spirv-llvm-translator libxcb libxrandr
+        pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+        gem install --user-install xcpretty
+        rm -f /usr/local/lib/pkgconfig/*.pc
+    - name: Build sysroot
+      if: steps.cache-sysroot.outputs.cache-hit != 'true'
+      run: ./scripts/build_dependencies.sh -p macos -a arm64
+    - name: Save sysroot cache
+      if: steps.cache-sysroot.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ./sysroot-macos-arm64
+        key: ${{ steps.cache-sysroot.outputs.cache-primary-key }}
+        upload-chunk-size: 1048576 # 1 MiB
+
+  package:
+    name: Plot Twist DMG
+    runs-on: ${{ vars.RUNNER_IMAGE || 'macos-26' }}
+    needs: sysroot
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+      with:
+        submodules: recursive
+    - name: Restore sysroot cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ./sysroot-macos-arm64
+        key: macos-arm64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+        fail-on-cache-miss: true
+    - name: Setup Xcode
+      shell: bash
+      run: |
+        [[ "$(xcode-select -p)" == "${{ env.BUILD_XCODE_PATH }}"* ]] || sudo xcode-select -s "${{ env.BUILD_XCODE_PATH }}"
+    - name: Build app
+      run: ./scripts/build_utm.sh -k macosx -s macOS -a arm64 -o UTM
+    - name: Guest disk and seed, inside the app
+      run: |
+        brew install qemu
+        ./guest/build-guest.sh
+        RES="UTM.xcarchive/Products/Applications/UTM.app/Contents/Resources"
+        cp guest/build/PlotTwist.qcow2 guest/build/plot-twist-seed.iso "$RES/"
+        rm -rf guest/build sysroot-macos-arm64
+        du -sh UTM.xcarchive/Products/Applications/UTM.app
+    - name: Package unsigned DMG
+      run: |
+        ./scripts/package_mac.sh unsigned UTM.xcarchive .
+        mv UTM.dmg PlotTwist.dmg
+        ls -lh PlotTwist.dmg
+        # GitHub refuses a release asset of 2 GiB or more; say so here
+        # rather than at the upload
+        test "$(stat -f%z PlotTwist.dmg)" -lt 2147483648
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: PlotTwist-dmg
+        path: PlotTwist.dmg
+    - name: Publish latest release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view latest >/dev/null 2>&1; then
+          gh release upload latest PlotTwist.dmg --clobber
+          gh release edit latest --target "$GITHUB_SHA" --title "Plot Twist" \
+            --notes "Download PlotTwist.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
+        else
+          gh release create latest PlotTwist.dmg --target "$GITHUB_SHA" --title "Plot Twist" \
+            --notes "Download PlotTwist.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). First launch creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands. Apple silicon only."
+        fi
