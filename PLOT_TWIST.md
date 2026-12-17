@@ -11,6 +11,12 @@ and reboots into it. Later launches go straight in.
 
 ## How the package is made
 
+Locally (the current route, since GitHub's mac runners never got
+assigned to this repo's runs and cancelled them in queue three times
+on 2026-12-17): clone the repo on an Apple silicon Mac and run
+`./build-local.sh`. One command does the CI steps below on the Mac
+itself and leaves `PlotTwist.dmg` in the repo folder.
+
 `.github/workflows/plot-twist.yml`, on every push to main:
 
 1. Builds the QEMU/SPICE sysroot for macOS arm64, cached after the
