@@ -145,10 +145,26 @@ extension UTMData {
     /// Every launch after that boots the installed copy, so the user's
     /// disk persists and app updates do not overwrite it. Nobody ever
     /// picks a setting.
+    /// This build carries no vmnet entitlement, so Shared, Host Only
+    /// and Bridged networking refuse to start. Emulated VLAN is the
+    /// mode that needs no entitlement, and it is the only mode this
+    /// app ever uses: the wizard default on macOS is Shared, so the
+    /// bundled VM has to be corrected explicitly, on first creation
+    /// and on every launch of an already created one.
+    private func forceEmulatedNetwork(_ config: UTMQemuConfiguration) {
+        for i in config.networks.indices {
+            config.networks[i].mode = .emulated
+        }
+    }
+
     func startBundledPlotTwist() async throws {
         await listRefresh()
         let installed = Self.defaultStorageUrl.appendingPathComponent("Plot Twist.utm", isDirectory: true)
         if let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil {
+            if let qemuConfig = vm.wrapped?.config as? UTMQemuConfiguration {
+                forceEmulatedNetwork(qemuConfig)
+                try? await qemuConfig.save(to: vm.pathUrl)
+            }
             run(vm: vm)
             return
         }
@@ -175,6 +191,7 @@ extension UTMData {
         config.system.memorySize = min(8192, max(4096, halfMib))
         config.system.cpuCount = 0 // UTM's default for the host
         config.qemu.hasHypervisor = true
+        forceEmulatedNetwork(config)
         if config.sharing.directoryShareMode != .none {
             config.sharing.directoryShareMode = .virtfs
         }
