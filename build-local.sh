@@ -51,7 +51,7 @@ brew list qemu >/dev/null 2>&1 || brew install qemu
 gem list -i xcpretty >/dev/null 2>&1 || gem install --user-install xcpretty
 
 # --- sysroot: download prebuilt, never compile unless forced -----------------
-if [ -d sysroot-macos-arm64 ]; then
+if [ -d sysroot-macOS-arm64 ]; then
   say "sysroot already here, skipping"
 else
   gh auth status >/dev/null 2>&1 || { say "one GitHub login, needed once to fetch the prebuilt sysroot"; gh auth login; }
@@ -63,6 +63,14 @@ else
     unzip -q /tmp/sysroot-artifact.zip -d /tmp/sysroot-artifact
     tar -xzf /tmp/sysroot-artifact/sysroot.tgz
     rm -rf /tmp/sysroot-artifact /tmp/sysroot-artifact.zip
+    # The project looks for sysroot-macOS-arm64 (capital OS, that is
+    # what build_dependencies.sh creates) but the artifact names it
+    # lowercase. On a case-sensitive volume those are two different
+    # folders and every sysroot header goes missing, so force the
+    # exact name here.
+    if [ -d sysroot-macos-arm64 ] && [ ! -d sysroot-macOS-arm64 ]; then
+      mv sysroot-macos-arm64 sysroot-macOS-arm64
+    fi
   else
     echo "prebuilt sysroot download failed, building from source (slow, 30 to 90 minutes)"
     brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake llvm spirv-llvm-translator libxcb libxrandr
