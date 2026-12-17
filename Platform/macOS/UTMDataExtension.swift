@@ -135,4 +135,37 @@ extension UTMData {
             }
         }
     }
+
+    /// Plot Twist is the app, not a VM the user picks from a library.
+    /// The shipped `PlotTwist.utm` lives in the app bundle, but a signed
+    /// bundle is read-only and a VM disk is not, so the first launch copies
+    /// it into UTM's own storage and every launch after that boots the copy.
+    /// A `PlotTwist.utm` already in storage wins, which is also how a build
+    /// without the image bundled yet can be tested.
+    func startBundledPlotTwist() async throws {
+        let fileManager = FileManager.default
+        let installed = Self.defaultStorageUrl.appendingPathComponent("PlotTwist.utm", isDirectory: true)
+        if !fileManager.fileExists(atPath: installed.path) {
+            guard let bundled = Bundle.main.resourceURL?.appendingPathComponent("PlotTwist.utm", isDirectory: true),
+                  fileManager.fileExists(atPath: bundled.path) else {
+                throw "PlotTwist.utm is not in this build yet."
+            }
+            try fileManager.createDirectory(at: Self.defaultStorageUrl, withIntermediateDirectories: true)
+            // copy beside the real name and move into place, so a quit or a
+            // full disk halfway through a multi-gigabyte copy never leaves a
+            // broken VM that later launches mistake for the installed one
+            let partial = Self.defaultStorageUrl.appendingPathComponent("PlotTwist.utm.partial", isDirectory: true)
+            try await Task.detached(priority: .userInitiated) {
+                let fileManager = FileManager.default
+                try? fileManager.removeItem(at: partial)
+                try fileManager.copyItem(at: bundled, to: partial)
+                try fileManager.moveItem(at: partial, to: installed)
+            }.value
+        }
+        await listRefresh()
+        guard let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil else {
+            throw "PlotTwist.utm could not be loaded."
+        }
+        run(vm: vm)
+    }
 }

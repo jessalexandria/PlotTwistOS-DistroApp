@@ -15,6 +15,7 @@
 //
 
 import SwiftUI
+import AppKit
 import AppIntents
 
 struct UTMApp: App {
@@ -34,7 +35,7 @@ struct UTMApp: App {
 
     @ViewBuilder
     var homeWindow: some View {
-        ContentView().environmentObject(data)
+        PlotTwistLaunchView().environmentObject(data)
             .onReceive(.vmSessionError) { notification in
                 if let message = notification.userInfo?["Message"] as? String {
                     data.showErrorAlert(message: message)
@@ -46,8 +47,6 @@ struct UTMApp: App {
     var oldBody: some Scene {
         WindowGroup {
             homeWindow
-        }.commands {
-            VMCommands()
         }
         Settings {
             SettingsView()
@@ -57,18 +56,12 @@ struct UTMApp: App {
     @available(macOS 13, *)
     @SceneBuilder
     var newBody: some Scene {
-        Window("UTM Library", id: "home") {
+        Window("Plot Twist", id: "home") {
             homeWindow
-                .navigationTitle("UTM")
-        }.commands {
-            VMCommands()
+                .navigationTitle("Plot Twist")
         }
         Settings {
             SettingsView()
-        }
-        UTMMenuBarExtraScene(data: data)
-        Window("UTM Server", id: "server") {
-            UTMServerView().environmentObject(data.remoteServer.state)
         }
     }
     
@@ -81,4 +74,70 @@ struct UTMApp: App {
         }
     }
     
+}
+
+/// The only window Plot Twist owns itself: black while the bundled VM is
+/// copied (first launch) and booted, then out of the way. There is no VM
+/// library to show, and the VM display window is the app from here on.
+/// It is ordered out rather than closed, because closing the last SwiftUI
+/// window while the VM is still starting can quit the app under it.
+private struct PlotTwistLaunchView: View {
+    @EnvironmentObject private var data: UTMData
+    @State private var status = "Starting Plot Twist…"
+    @State private var failed = false
+    @State private var window: NSWindow?
+    @State private var started = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 14) {
+                if !failed {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .colorScheme(.dark)
+                }
+                Text(status)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(24)
+        }
+        .frame(minWidth: 480, idealWidth: 720, minHeight: 300, idealHeight: 450)
+        .overlay(BusyOverlay())
+        .background(PlotTwistWindowAccessor { if window !== $0 { window = $0 } })
+        .onAppear {
+            guard !started else {
+                return
+            }
+            started = true
+            Task {
+                do {
+                    try await data.startBundledPlotTwist()
+                    window?.orderOut(nil)
+                } catch {
+                    failed = true
+                    status = error.localizedDescription
+                }
+            }
+        }
+    }
+}
+
+private struct PlotTwistWindowAccessor: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            onWindow(view.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            onWindow(view.window)
+        }
+    }
 }

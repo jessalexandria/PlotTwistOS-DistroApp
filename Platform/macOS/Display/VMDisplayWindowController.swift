@@ -257,6 +257,10 @@ class VMDisplayWindowController: NSWindowController, UTMVirtualMachineDelegate {
         setupStopButtonMenu()
         setupMainMenu()
         setupToolbarIcons()
+        // Plot Twist is the app, not a VM being managed: no power/drives/USB
+        // toolbar over the guest. The items stay wired up underneath, so
+        // nothing that updates them has to change.
+        toolbar.isVisible = false
 
         if vm.state == .stopped {
             enterSuspended(isBusy: false)
@@ -656,9 +660,8 @@ extension VMDisplayWindowController {
     }
 
     @objc func windowBecameMain(_ notification: Notification) {
-        if let mainMenu = NSApp.mainMenu, !mainMenu.items.contains(mainMenuItem) {
-            mainMenu.insertItem(mainMenuItem, at: 3)
-        }
+        // Plot Twist: the "Virtual Machine" menu is never inserted. The menu
+        // items themselves still exist because setControl() updates them.
     }
 
     @objc func windowResignedMain(_ notification: Notification) {
@@ -668,12 +671,7 @@ extension VMDisplayWindowController {
     }
 
     @objc func menuDidRemoveItem(_ notification: Notification) {
-        guard let window = window, window.isMainWindow else {
-            return
-        }
-        if let mainMenu = NSApp.mainMenu, !mainMenu.items.contains(mainMenuItem) {
-            mainMenu.insertItem(mainMenuItem, at: 3)
-        }
+        // Plot Twist: see windowBecameMain, the VM menu stays out.
     }
 }
 
