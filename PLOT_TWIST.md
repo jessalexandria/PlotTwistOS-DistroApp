@@ -22,12 +22,14 @@ else: no library, no new/open VM menus, no menu bar extra, no server window.
 
 ## The image (not in this repo, not invented here)
 
-Build it once in stock UTM on the Mac and keep the result:
+Build it with `guest/build-guest.sh` (official Ubuntu arm64 cloud
+image plus cloud-init, see `guest/README.md`), boot it once in stock
+UTM on the Mac, and keep the result:
 
 - Virtualize, Linux, ARM64, QEMU backend (not Apple Virtualization:
   its Linux graphics are 2D and Plot Twist is 3D), `virtio-gpu-gl-pci`.
-- Minimal ARM Ubuntu, no Ubuntu desktop, autologin straight into a
-  Wayland session running Plot Twist.
+- Minimal ARM Ubuntu, no Ubuntu desktop, autologin straight into
+  labwc running Plot Twist (not cage: native apps have to open too).
 - Name the VM "Plot Twist" (that is the display window title) and the
   bundle `PlotTwist.utm`. Remove the installer ISO drive before shipping.
 - It is gigabytes, so it does not go in git. It gets copied into

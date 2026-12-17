@@ -1,0 +1,123 @@
+#cloud-config
+# Plot Twist guest: minimal Ubuntu, no Ubuntu desktop, autologin
+# straight into Plot Twist. labwc, not cage: cage is a pure kiosk
+# and native Linux apps could never open beside the shell. labwc
+# is a small stacking Wayland compositor with Xwayland, so normal
+# apps are normal windows.
+hostname: plot-twist
+manage_etc_hosts: true
+users:
+  - name: plot
+    gecos: Plot Twist
+    groups: [sudo, audio, video, render, input]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    # local console password, for a debug tty. change before shipping
+    plain_text_passwd: plot
+    lock_passwd: false
+ssh_pwauth: false
+package_update: true
+package_upgrade: false
+packages:
+  - labwc
+  - xwayland
+  - foot
+  - dbus-user-session
+  - pipewire
+  - pipewire-pulse
+  - wireplumber
+  - libgl1-mesa-dri
+  - mesa-vulkan-drivers
+  - mesa-utils
+  - qemu-guest-agent
+  - fonts-dejavu-core
+  - fonts-noto-core
+  - git
+  - curl
+  - ca-certificates
+  # Electron's own libraries
+  - libnss3
+  - libnspr4
+  - libatk1.0-0t64
+  - libatk-bridge2.0-0t64
+  - libatspi2.0-0t64
+  - libcups2t64
+  - libdrm2
+  - libgbm1
+  - libxkbcommon0
+  - libxcomposite1
+  - libxdamage1
+  - libxfixes3
+  - libxrandr2
+  - libpango-1.0-0
+  - libcairo2
+  - libasound2t64
+write_files:
+  - path: /etc/systemd/system/getty@tty1.service.d/autologin.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=-/sbin/agetty --autologin plot --noclear %I $TERM
+  - path: /home/plot/.bash_profile
+    owner: plot:plot
+    content: |
+      # tty1 is the session. every other tty stays a plain login
+      if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
+        exec dbus-run-session labwc
+      fi
+  - path: /home/plot/.config/labwc/autostart
+    owner: plot:plot
+    content: |
+      dbus-update-activation-environment --all
+      systemctl --user start pipewire pipewire-pulse wireplumber
+      /usr/local/bin/plot-twist &
+  - path: /home/plot/.config/labwc/rc.xml
+    owner: plot:plot
+    content: |
+      <?xml version="1.0"?>
+      <labwc_config>
+        <core><decoration>server</decoration></core>
+        <keyboard>
+          <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
+          <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+        </keyboard>
+      </labwc_config>
+  - path: /usr/local/bin/plot-twist
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # the shell. if it dies it comes back, the desktop is never
+      # an empty compositor
+      cd /opt/PlotTwistOS || exit 1
+      while true; do
+        # ubuntu restricts unprivileged user namespaces, so
+        # electron's sandbox cannot start here
+        ./node_modules/.bin/electron . --no-sandbox --ozone-platform=wayland
+        sleep 2
+      done
+  - path: /usr/local/bin/plot-twist-update
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # guest updates happen inside the guest, the installed disk
+      # is never overwritten by the app
+      set -e
+      cd /opt/PlotTwistOS
+      git pull --ff-only
+      npm install
+runcmd:
+  # node lts, ubuntu 24.04's own node is too old for current electron
+  - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+  - apt-get install -y nodejs
+  - git clone https://github.com/jessalexandria/PlotTwistOS.git /opt/PlotTwistOS
+  - cd /opt/PlotTwistOS && npm install
+  - chown -R plot:plot /opt/PlotTwistOS /home/plot
+  - systemctl enable qemu-guest-agent
+  # no ubuntu first-run anything, no snap, quiet boot
+  - systemctl disable snapd.socket snapd.service || true
+  - sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub
+  - update-grub || true
+power_state:
+  mode: reboot
+  message: plot twist guest installed
+  timeout: 30
