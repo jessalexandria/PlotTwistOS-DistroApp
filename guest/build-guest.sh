@@ -11,7 +11,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
-IMG=ubuntu-24.04-server-cloudimg-arm64.img
+ARCH="${GUEST_ARCH:-arm64}"
+IMG=ubuntu-24.04-server-cloudimg-$ARCH.img
 BASE=https://cloud-images.ubuntu.com/releases/24.04/release
 
 command -v qemu-img >/dev/null || { echo "qemu-img missing: brew install qemu"; exit 1; }

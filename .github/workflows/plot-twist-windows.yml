@@ -1,0 +1,51 @@
+name: Plot Twist (Windows)
+
+# The Windows package, in one place. A push to main builds the
+# launcher, downloads the official QEMU Windows build, makes the
+# amd64 guest disk and seed, packages PlotTwist-Setup.exe with Inno
+# Setup and publishes it to the same "latest" release as the Mac DMG.
+# Windows runners actually get assigned, so unlike the Mac build this
+# one stays in CI.
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - 'windows/**'
+      - 'guest/**'
+      - '.github/workflows/plot-twist-windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: plot-twist-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Plot Twist Windows Setup
+    runs-on: windows-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Build package
+      shell: pwsh
+      run: ./windows/build-windows.ps1
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: PlotTwist-setup
+        path: windows/build/PlotTwist-Setup.exe
+    - name: Publish to latest release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        if (gh release view latest 2>$null) {
+          gh release upload latest windows/build/PlotTwist-Setup.exe --clobber
+        } else {
+          gh release create latest windows/build/PlotTwist-Setup.exe --target "$env:GITHUB_SHA" --title "Plot Twist" --notes "Mac: download PlotTwist.dmg, drag the app to Applications, right-click it and choose Open the first time (it is unsigned). Windows: download PlotTwist-Setup.exe and run it. First launch on either creates the VM itself and installs Plot Twist inside it over the network, a few minutes, then reboots into it. No settings, no commands."
+        }

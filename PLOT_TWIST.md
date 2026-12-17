@@ -30,6 +30,17 @@ itself and leaves `PlotTwist.dmg` in the repo folder.
    and publishes it as the "latest" release, failing loudly if it
    ever reaches GitHub's 2 GiB per release asset limit.
 
+The Windows package lives in `windows/` and is built by
+`.github/workflows/plot-twist-windows.yml` on a real windows runner:
+a small C# launcher (`Program.cs`) that boots QEMU fullscreen with
+WHPX acceleration and no manager, the official QEMU Windows build
+downloaded at package time, an amd64 guest disk from the same
+`guest/user-data` seed, all wrapped by Inno Setup into
+`PlotTwist-Setup.exe` and published to the same "latest" release as
+the DMG. `./windows/build-windows.ps1` runs the same build by hand
+on a Windows machine. Nothing there has compiled or booted yet
+either; the first workflow run is its first test.
+
 The guest is deliberately not first-booted in CI. GitHub's macOS
 runners have no nested virtualization, so HVF cannot run there, and a
 baked disk would be gigabytes bigger and risk that 2 GiB limit. The

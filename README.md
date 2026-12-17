@@ -1,3 +1,34 @@
+# Plot Twist
+
+One VM, no manager, one package per platform. First launch creates
+the VM itself and installs Plot Twist inside it over the network, a
+few minutes, then reboots into it. No settings, no commands.
+
+## Installing on a Mac
+
+1. Download `PlotTwist.dmg` from the "latest" release.
+2. Open it and drag the app to Applications.
+3. Right-click the app and choose Open the first time (it is
+   unsigned), then open it normally after that.
+
+Apple silicon only.
+
+## Installing on Windows
+
+1. Download `PlotTwist-Setup.exe` from the "latest" release.
+2. Run it and finish the installer.
+3. Open Plot Twist from the Start menu or the desktop shortcut.
+
+x86-64 only. If launches are slow, turn on "Windows Hypervisor
+Platform" in Windows Features and reboot once; the app still runs
+without it, just emulated.
+
+How it is built and how it works: [PLOT_TWIST.md](PLOT_TWIST.md).
+Everything below this line is the upstream UTM readme, kept because
+this is a fork of UTM.
+
+---
+
 #  UTM
 [![Build](https://github.com/utmapp/UTM/actions/workflows/build.yml/badge.svg?branch=main&event=push)][1]
 [![Mac App Store](https://img.shields.io/badge/Mac_App_Store-UTM-0D96F6?logo=appstore&logoColor=white)](https://apps.apple.com/us/app/utm-virtual-machines/id1538878817)
