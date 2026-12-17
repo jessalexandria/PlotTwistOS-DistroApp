@@ -4,12 +4,13 @@
 ; this one file and runs Plot Twist. No commands, no settings.
 
 [Setup]
-AppName=Plot Twist
+AppName=Plot Twist OS
 AppVersion=1.0
 DefaultDirName={autopf}\PlotTwist
-DefaultGroupName=Plot Twist
+DefaultGroupName=Plot Twist OS
 DisableProgramGroupPage=yes
 OutputBaseFilename=PlotTwist-Setup
+OutputDir=build
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -22,8 +23,8 @@ Source: "build\PlotTwist.qcow2"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\plot-twist-seed.iso"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Plot Twist"; Filename: "{app}\PlotTwist.exe"
-Name: "{autodesktop}\Plot Twist"; Filename: "{app}\PlotTwist.exe"; Tasks: desktopicon
+Name: "{group}\Plot Twist OS"; Filename: "{app}\PlotTwist.exe"
+Name: "{autodesktop}\Plot Twist OS"; Filename: "{app}\PlotTwist.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"

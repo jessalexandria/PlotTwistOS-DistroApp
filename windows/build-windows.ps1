@@ -9,6 +9,7 @@
 # Inno Setup into windows/build/. Nothing is compiled from source
 # except the small launcher.
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force build | Out-Null
 
@@ -31,8 +32,8 @@ dotnet publish PlotTwist.csproj -c Release -r win-x64 --self-contained false -o 
 Copy-Item build/app/PlotTwist.exe build/PlotTwist.exe -Force
 
 # --- Guest disk (amd64) and seed ----------------------------------------------
-$img = "ubuntu-24.04-server-cloudimg-amd64.img"
-$base = "https://cloud-images.ubuntu.com/releases/24.04/release"
+$img = "ubuntu-26.04-server-cloudimg-amd64.img"
+$base = "https://cloud-images.ubuntu.com/releases/26.04/release"
 if (-not (Test-Path "build/$img")) {
     Invoke-WebRequest "$base/$img" -OutFile "build/$img"
 }
@@ -49,4 +50,5 @@ if (-not $iscc) {
 }
 if (-not $iscc) { throw "Inno Setup not found: install it from jrsoftware.org or use the GitHub workflow" }
 & $iscc.Source package.iss
+if (-not (Test-Path "build/PlotTwist-Setup.exe")) { throw "Inno Setup produced no build/PlotTwist-Setup.exe" }
 Write-Host "done: windows/build/PlotTwist-Setup.exe"
