@@ -56,8 +56,29 @@ write_files:
   - path: /etc/systemd/system/getty@tty1.service.d/autologin.conf
     content: |
       [Service]
+      ExecStartPre=/usr/local/bin/plot-twist-wait
       ExecStart=
       ExecStart=-/sbin/agetty --autologin plot --noclear %I $TERM
+  - path: /usr/local/bin/plot-twist-wait
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # first boot only: hold the login prompt back and narrate
+      # the install on tty1 until cloud-init says it is done.
+      # a bare ubuntu login prompt here reads as broken when the
+      # install is really still running behind it. once the
+      # install has finished this exits instantly, every boot
+      DONE=/var/lib/cloud/instance/boot-finished
+      [ -e "$DONE" ] && exit 0
+      START=$SECONDS
+      while [ ! -e "$DONE" ]; do
+        ELAPSED=$((SECONDS - START))
+        [ $ELAPSED -gt 1500 ] && break
+        printf '\rplot twist is installing itself: %d:%02d elapsed, usually 8 to 20 minutes on the first launch, and it restarts once on its own when done.   ' $((ELAPSED / 60)) $((ELAPSED % 60)) > /dev/tty1 2>/dev/null || true
+        sleep 10
+      done
+      printf '\n' > /dev/tty1 2>/dev/null || true
+      exit 0
   - path: /home/plot/.bash_profile
     owner: plot:plot
     content: |

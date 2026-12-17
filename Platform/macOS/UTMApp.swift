@@ -100,6 +100,12 @@ private struct PlotTwistLaunchView: View {
                 Text(status)
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
+                if !failed {
+                    Text("the first launch installs itself: about 8 to 20 minutes, and it restarts once on its own. after that, launches take under a minute.")
+                        .font(.callout)
+                        .foregroundColor(.gray)
+                        .multilineTextAlignment(.center)
+                }
             }
             .padding(24)
         }
