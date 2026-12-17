@@ -157,12 +157,32 @@ extension UTMData {
         }
     }
 
+    /// The cloud-init seed must not ride as a CD: on a virt machine the
+    /// wizard default for a CD is USB storage, which enumerates
+    /// asynchronously and can still be missing when cloud-init's
+    /// ds-identify runs at the start of boot. The guest then finds no
+    /// datasource, never creates the plot user and stops at a stock
+    /// Ubuntu login that nothing can log into. As a read-only virtio
+    /// disk the seed is on the PCI bus with the main disk, present
+    /// from the first moment, and cloud-init finds it by its cidata
+    /// label regardless of device type. Corrected on every launch so
+    /// a VM created before this gets repaired in place.
+    private func forceSeedDrive(_ config: UTMQemuConfiguration) {
+        for i in config.drives.indices
+        where config.drives[i].imageName?.contains("seed") == true {
+            config.drives[i].imageType = .disk
+            config.drives[i].interface = .virtio
+            config.drives[i].isReadOnly = true
+        }
+    }
+
     func startBundledPlotTwist() async throws {
         await listRefresh()
         let installed = Self.defaultStorageUrl.appendingPathComponent("Plot Twist.utm", isDirectory: true)
         if let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil {
             if let qemuConfig = vm.wrapped?.config as? UTMQemuConfiguration {
                 forceEmulatedNetwork(qemuConfig)
+                forceSeedDrive(qemuConfig)
                 try? await qemuConfig.save(to: vm.pathUrl)
             }
             run(vm: vm)
@@ -205,13 +225,14 @@ extension UTMData {
         mainDrive.imageType = .disk
         mainDrive.interface = UTMQemuConfigurationDrive.defaultInterface(forArchitecture: architecture, target: target, imageType: .disk)
         config.drives.append(mainDrive)
-        // the cloud-init seed rides inside the VM as a read-only CD. It is
-        // never removed: same instance-id, so cloud-init installs once and
-        // later boots ignore it
+        // the cloud-init seed rides inside the VM as a read-only virtio
+        // disk, never a CD (see forceSeedDrive). It is never removed:
+        // same instance-id, so cloud-init installs once and later
+        // boots ignore it
         var seedDrive = UTMQemuConfigurationDrive(forArchitecture: architecture, target: target)
         seedDrive.imageURL = seed
-        seedDrive.imageType = .cd
-        seedDrive.interface = UTMQemuConfigurationDrive.defaultInterface(forArchitecture: architecture, target: target, imageType: .cd)
+        seedDrive.imageType = .disk
+        seedDrive.interface = .virtio
         seedDrive.isReadOnly = true
         seedDrive.isRawImage = true
         config.drives.append(seedDrive)
