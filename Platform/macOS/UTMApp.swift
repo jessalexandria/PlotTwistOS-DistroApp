@@ -88,6 +88,13 @@ private struct PlotTwistLaunchView: View {
     @State private var window: NSWindow?
     @State private var started = false
 
+    /// the install estimate is only true before the bundled VM
+    /// exists; on every later launch the window is just a start
+    /// screen and quoting install times at the user is wrong
+    private var isFirstLaunch: Bool {
+        !FileManager.default.fileExists(atPath: UTMData.defaultStorageUrl.appendingPathComponent("Plot Twist.utm").path)
+    }
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -100,7 +107,7 @@ private struct PlotTwistLaunchView: View {
                 Text(status)
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
-                if !failed {
+                if !failed && isFirstLaunch {
                     Text("the first launch installs itself: about 8 to 20 minutes, and it restarts once on its own. after that, launches take under a minute.")
                         .font(.callout)
                         .foregroundColor(.gray)
