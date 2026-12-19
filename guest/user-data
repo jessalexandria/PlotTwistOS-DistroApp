@@ -53,11 +53,28 @@ packages:
   - libcairo2
   - libasound2t64
 write_files:
-  - path: /etc/systemd/system/getty@tty1.service.d/autologin.conf
+  - path: /etc/systemd/system/plot-twist-session.service
     content: |
+      [Unit]
+      Description=Plot Twist session
+      Conflicts=getty@tty1.service
+      After=systemd-user-sessions.service
       [Service]
+      User=plot
+      PAMName=login
+      WorkingDirectory=/home/plot
+      TTYPath=/dev/tty1
+      TTYReset=yes
+      TTYVHangup=yes
+      StandardInput=tty
+      StandardOutput=tty
+      StandardError=tty
       ExecStartPre=/usr/local/bin/plot-twist-wait
-      ExecStart=
+      ExecStart=/usr/bin/dbus-run-session /usr/bin/labwc
+      Restart=always
+      RestartSec=2
+      [Install]
+      WantedBy=multi-user.target
       ExecStart=-/sbin/agetty --autologin plot --noclear %I $TERM
   - path: /usr/local/bin/plot-twist-wait
     permissions: '0755'
@@ -93,13 +110,6 @@ write_files:
     content: |
       [Login]
       NAutoVTs=0
-  - path: /home/plot/.bash_profile
-    owner: plot:plot
-    content: |
-      # tty1 is the session. every other tty stays a plain login
-      if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
-        exec dbus-run-session labwc
-      fi
   - path: /home/plot/.config/labwc/autostart
     owner: plot:plot
     content: |
@@ -141,6 +151,8 @@ write_files:
       git pull --ff-only
       npm install
 runcmd:
+  - systemctl mask getty@tty1.service
+  - systemctl enable plot-twist-session.service
   # node lts, ubuntu 26.04's own node is too old for current electron
   - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
   - apt-get install -y nodejs
