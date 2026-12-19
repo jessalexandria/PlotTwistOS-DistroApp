@@ -89,6 +89,11 @@ write_files:
       # there is no login screen at any point
       DONE=/var/lib/cloud/instance/boot-finished
       [ -e "$DONE" ] && exit 0
+      # an installed guest never waits: the countdown is the
+      # first install's estimate, and cloud-init rewrites
+      # boot-finished on every boot, so without this check
+      # every launch would sit through the narration again
+      [ -d /opt/PlotTwistOS ] && exit 0
       TOTAL=900
       START=$SECONDS
       clear > /dev/tty1 2>/dev/null || true
