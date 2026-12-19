@@ -112,6 +112,7 @@ write_files:
       NAutoVTs=0
   - path: /home/plot/.config/labwc/autostart
     owner: plot:plot
+    permissions: '0755'
     content: |
       dbus-update-activation-environment --all
       systemctl --user start pipewire pipewire-pulse wireplumber
