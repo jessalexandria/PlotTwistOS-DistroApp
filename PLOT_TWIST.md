@@ -104,7 +104,7 @@ group suffix, the .utm file type, the scripting definition).
 - Closing the VM window leaves the app running with its launch window
   ordered out. Quit behaviour needs a decision: suspend and quit is
   the obvious one, and `AppDelegate` already saves state on quit.
-- Settings is still UTM's settings. App icon is still UTM's.
+- Settings is still UTM's settings. App icon is the TOTL logo for now (2026-12-19, `Platform/AppIcon.icon`).
 - Guest updates happen inside the guest (`plot-twist-update`). The
   installed disk is never overwritten.
 - ARM Linux gets Linux apps. It does not get Mac Steam or x86 games.
