@@ -51,7 +51,7 @@ cd /opt/PlotTwistOS || exit 1
 while true; do
   # ubuntu restricts unprivileged user namespaces, so
   # electron's sandbox cannot start here
-  ./node_modules/.bin/electron . --no-sandbox --ozone-platform=wayland --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader
+  ./node_modules/.bin/electron . --no-sandbox --ozone-platform=wayland --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --enable-logging=stderr
   sleep 2
 done
 B
