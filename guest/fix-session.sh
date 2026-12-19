@@ -21,7 +21,7 @@ cd /opt/PlotTwistOS || exit 1
 while true; do
   # ubuntu restricts unprivileged user namespaces, so
   # electron's sandbox cannot start here
-  ./node_modules/.bin/electron . --no-sandbox --ozone-platform=wayland
+  ./node_modules/.bin/electron . --no-sandbox --ozone-platform=wayland --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader
   sleep 2
 done
 B
@@ -34,6 +34,8 @@ fi
 
 if [ ! -d /opt/PlotTwistOS ]; then
   git clone https://github.com/jessalexandria/PlotTwistOS.git /opt/PlotTwistOS
+else
+  git -C /opt/PlotTwistOS pull --ff-only || true
 fi
 cd /opt/PlotTwistOS && npm install
 chown -R plot:plot /opt/PlotTwistOS /home/plot
