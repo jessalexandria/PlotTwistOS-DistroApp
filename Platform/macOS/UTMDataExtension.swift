@@ -180,13 +180,30 @@ extension UTMData {
         await listRefresh()
         let installed = Self.defaultStorageUrl.appendingPathComponent("Plot Twist.utm", isDirectory: true)
         if let vm = virtualMachines.first(where: { isSameFile($0.pathUrl, as: installed) }), vm.wrapped != nil {
+            var rebuild = false
             if let qemuConfig = vm.wrapped?.config as? UTMQemuConfiguration {
-                forceEmulatedNetwork(qemuConfig)
-                forceSeedDrive(qemuConfig)
-                try? await qemuConfig.save(to: vm.pathUrl)
+                // a VM created while the seed still rode as a CD never
+                // saw a datasource: the guest booted once, cloud-init
+                // found nothing, and its disk holds a stock ubuntu no
+                // password can log into. it never installed, so it
+                // holds nothing worth keeping. delete it and let the
+                // fresh path below build a new one instead of booting
+                // the dead guest again
+                rebuild = qemuConfig.drives.contains(where: {
+                    $0.imageName?.contains("seed") == true && $0.imageType != .disk
+                })
+                if !rebuild {
+                    forceEmulatedNetwork(qemuConfig)
+                    forceSeedDrive(qemuConfig)
+                    try? await qemuConfig.save(to: vm.pathUrl)
+                }
             }
-            run(vm: vm)
-            return
+            if !rebuild {
+                run(vm: vm)
+                return
+            }
+            try? await delete(vm: vm)
+            await listRefresh()
         }
         let fileManager = FileManager.default
         guard let resources = Bundle.main.resourceURL else {
