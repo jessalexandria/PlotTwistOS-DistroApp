@@ -1,4 +1,4 @@
-# Plot Twist
+# PlotTwistOS
 
 One VM, no manager, one package per platform. First launch creates
 the VM itself and installs Plot Twist inside it over the network, a
