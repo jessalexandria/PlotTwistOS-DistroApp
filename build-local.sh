@@ -94,5 +94,5 @@ cp guest/build/PlotTwist.qcow2 guest/build/plot-twist-seed.iso "$RES/"
 # --- package -------------------------------------------------------------------
 say "packaging Plot Twist OS.dmg"
 ./scripts/package_mac.sh unsigned UTM.xcarchive .
-ls -lh Plot Twist OS.dmg
+ls -lh "Plot Twist OS.dmg"
 say "done: open Plot Twist OS.dmg, drag the app to Applications, right-click it and choose Open the first time"
