@@ -193,6 +193,9 @@ extension UTMData {
                     $0.imageName?.contains("seed") == true && $0.imageType != .disk
                 })
                 if !rebuild {
+                    // the name is the window title: a VM saved by an
+                    // older build still carries the old one
+                    qemuConfig.information.name = "PlotTwistOS"
                     forceEmulatedNetwork(qemuConfig)
                     forceSeedDrive(qemuConfig)
                     try? await qemuConfig.save(to: vm.pathUrl)
@@ -219,7 +222,7 @@ extension UTMData {
         let architecture = QEMUArchitecture.aarch64
         let target = architecture.targetType.default
         let config = UTMQemuConfiguration()
-        config.information.name = "Plot Twist"
+        config.information.name = "PlotTwistOS"
         config.system.architecture = architecture
         config.system.target = target
         config.reset(forArchitecture: architecture, target: target)

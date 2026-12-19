@@ -1,6 +1,6 @@
 # Plot Twist on UTM
 
-One VM, no manager, one package. Download `Plot Twist OS.dmg` from the
+One VM, no manager, one package. Download `PlotTwistOS.dmg` from the
 "latest" release, drag the app to Applications, right-click it and
 choose Open the first time because it is unsigned. That is the whole
 install: no commands, no Homebrew, no VM settings, no stock UTM step.
@@ -15,7 +15,7 @@ Locally (the current route, since GitHub's mac runners never got
 assigned to this repo's runs and cancelled them in queue three times
 on 2026-12-17): clone the repo on an Apple silicon Mac and run
 `./build-local.sh`. One command does the CI steps below on the Mac
-itself and leaves `Plot Twist OS.dmg` in the repo folder.
+itself and leaves `PlotTwistOS.dmg` in the repo folder.
 
 `.github/workflows/plot-twist.yml`, on every push to main:
 

@@ -6,7 +6,7 @@ few minutes, then reboots into it. No settings, no commands.
 
 ## Installing on a Mac
 
-1. Download `Plot Twist OS.dmg` from the "latest" release.
+1. Download `PlotTwistOS.dmg` from the "latest" release.
 2. Open it and drag the app to Applications.
 3. Right-click the app and choose Open the first time (it is
    unsigned), then open it normally after that.

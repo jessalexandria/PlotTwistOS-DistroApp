@@ -1,5 +1,5 @@
 {
-  "title": "Plot Twist OS",
+  "title": "PlotTwistOS",
   "icon": "UTM-drive.icns",
   "background": "dmg-background.png",
   "format": "UDZO",
@@ -8,6 +8,6 @@
   },
   "contents": [
     { "x": 480, "y": 170, "type": "link", "path": "/Applications" },
-    { "x": 180, "y": 170, "type": "file", "path": "/tmp/signed/Plot Twist OS.app" }
+    { "x": 180, "y": 170, "type": "file", "path": "/tmp/signed/PlotTwistOS.app" }
   ]
 }

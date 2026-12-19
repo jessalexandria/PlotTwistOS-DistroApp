@@ -56,9 +56,9 @@ struct UTMApp: App {
     @available(macOS 13, *)
     @SceneBuilder
     var newBody: some Scene {
-        Window("Plot Twist", id: "home") {
+        Window("PlotTwistOS", id: "home") {
             homeWindow
-                .navigationTitle("Plot Twist")
+                .navigationTitle("PlotTwistOS")
         }
         Settings {
             SettingsView()

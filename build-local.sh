@@ -12,7 +12,7 @@
 # that download ever fails does it fall back to building the sysroot
 # from source, which is slow.
 #
-# Ends with Plot Twist OS.dmg in this folder. Apple silicon only.
+# Ends with PlotTwistOS.dmg in this folder. Apple silicon only.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -88,11 +88,11 @@ say "building the app"
 # --- guest disk and seed, inside the app --------------------------------------
 say "guest disk"
 ./guest/build-guest.sh
-RES="UTM.xcarchive/Products/Applications/Plot Twist OS.app/Contents/Resources"
+RES="UTM.xcarchive/Products/Applications/PlotTwistOS.app/Contents/Resources"
 cp guest/build/PlotTwist.qcow2 guest/build/plot-twist-seed.iso "$RES/"
 
 # --- package -------------------------------------------------------------------
-say "packaging Plot Twist OS.dmg"
+say "packaging PlotTwistOS.dmg"
 ./scripts/package_mac.sh unsigned UTM.xcarchive .
-ls -lh "Plot Twist OS.dmg"
-say "done: open Plot Twist OS.dmg, drag the app to Applications, right-click it and choose Open the first time"
+ls -lh "PlotTwistOS.dmg"
+say "done: open PlotTwistOS.dmg, drag the app to Applications, right-click it and choose Open the first time"
